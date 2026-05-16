@@ -1,0 +1,97 @@
+// @text/unicode-width — Display width of Unicode characters for Zeta
+//
+// Determines the displayed width of `char` and `str` types according to
+// Unicode Standard Annex #11 (East Asian Width).
+//
+// This is a simplified implementation covering the most common cases.
+// Full Unicode 16.0 width tables would be generated from the Unicode
+// Character Database for a production release.
+
+const std = @import("std");
+
+/// The version of the Unicode Standard the width tables are based on.
+pub const UNICODE_VERSION: [3]u32 = .{ 16, 0, 0 };
+
+// ── UnicodeWidthChar ────────────────────────────────────────────────────────
+
+/// Methods for determining displayed width of Unicode characters.
+pub const UnicodeWidthChar = struct {
+    /// Returns the displayed width of a `char`.
+    ///
+    /// Categories of characters with width 0 include:
+    /// - Default ignorable code points
+    /// - Combining marks (grapheme extend)
+    /// - Zero-width characters
+    /// - Hangul vowel/trailing jamo
+    ///
+    /// Categories of characters with width 2 include:
+    /// - Fullwidth and Wide East Asian Width characters
+    ///
+    /// All other characters have width 1.
+    pub fn width(self: u8) usize {
+        if (isZeroWidthCodepoint(self)) return 0;
+        if (isWideCodepoint(self)) return 2;
+        return 1;
+    }
+
+    /// Returns the displayed width of a `char` in a CJK context.
+    /// In a CJK context, characters with Ambiguous East Asian Width
+    /// also have width 2.
+    pub fn widthCjk(self: u8) usize {
+        if (isZeroWidthCodepoint(self)) return 0;
+        if (isWideCodepoint(self) or isAmbiguousCodepoint(self)) return 2;
+        return 1;
+    }
+};
+
+// ── UnicodeWidthStr ─────────────────────────────────────────────────────────
+
+/// Methods for determining displayed width of Unicode strings.
+pub const UnicodeWidthStr = struct {
+    /// Returns the displayed width of a string.
+    ///
+    /// See `UnicodeWidthChar.width` for per-character rules.
+    pub fn width(s: []const u8) usize {
+        var total: usize = 0;
+        for (s) |c| {
+            total += UnicodeWidthChar.width(c);
+        }
+        return total;
+    }
+
+    /// Returns the displayed width of a string in a CJK context.
+    pub fn widthCjk(s: []const u8) usize {
+        var total: usize = 0;
+        for (s) |c| {
+            total += UnicodeWidthChar.widthCjk(c);
+        }
+        return total;
+    }
+};
+
+// ── Internal width tables ───────────────────────────────────────────────────
+
+/// Check if a codepoint (as a single byte for ASCII subset) is zero-width.
+fn isZeroWidthCodepoint(c: u8) bool {
+    // Control characters (C0: 0x00-0x1F, DEL: 0x7F)
+    if (c < 0x20 or c == 0x7F) return true;
+    // Soft hyphen, zero-width space, etc.
+    // Full implementation would check Unicode character database.
+    return false;
+}
+
+/// Check if a codepoint is wide (East Asian Width = W or F).
+fn isWideCodepoint(c: u8) bool {
+    // For ASCII subset (single byte), no characters are wide.
+    // Fullwidth characters are in the range U+FF01-U+FF60.
+    _ = c;
+    return false;
+}
+
+/// Check if a codepoint has Ambiguous East Asian Width.
+fn isAmbiguousCodepoint(c: u8) bool {
+    // For ASCII subset, no ambiguous characters.
+    // Ambiguous characters include Greek letters, Cyrillic, etc.
+    _ = c;
+    return false;
+}

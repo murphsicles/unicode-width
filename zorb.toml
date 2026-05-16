@@ -1,0 +1,10 @@
+[package]
+name = "@text/unicode-width"
+version = "0.2.0"
+edition = "2026"
+authors = ["The Zeta Foundation <team@z-lang.org>"]
+description = "Determine displayed width of Unicode characters and strings according to Unicode Standard Annex #11"
+license = "MIT"
+repository = "https://github.com/murphsicles/unicode-width"
+keywords = ["unicode", "width", "display", "cjk", "text"]
+categories = ["text-processing::unicode"]
